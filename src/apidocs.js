@@ -264,12 +264,21 @@ function gameBuild(addonDirs = []) {
 // The WoW install folder (the one with .build.info and Data) that has Forever, or null.
 function gameRoot(addonDirs = []) {
   const roots = [];
+  // A folder you name wins: WOW_DIR, or "wowDir" in settings.json. Needed where there is no registry (Linux) and
+  // the addon is a link into your own source tree.
+  if (process.env.WOW_DIR) roots.push(process.env.WOW_DIR);
+  try {
+    const set = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'settings.json'), 'utf8')).wowDir;
+    if (set) roots.push(set);
+  } catch (e) {}
   for (const d of addonDirs) {
-    try {
-      const real = fs.realpathSync(d);
-      const m = /^(.*?)[\\/]_[a-z]+_[\\/]Interface[\\/]AddOns[\\/]/i.exec(real + path.sep);
-      if (m) roots.push(m[1]);
-    } catch (e) {}
+    // The path as given first: a link inside Interface\AddOns resolves to somewhere outside the game.
+    for (const dir of [() => path.resolve(d), () => fs.realpathSync(d)]) {
+      try {
+        const m = /^(.*?)[\\/]_[a-z]+_[\\/]Interface[\\/]AddOns[\\/]/i.exec(dir() + path.sep);
+        if (m) roots.push(m[1]);
+      } catch (e) {}
+    }
   }
   if (process.platform === 'win32') {
     try {
