@@ -303,6 +303,13 @@ function boot(opts) {
   const title = single ? (config.title || addons[0].title) : addons.map(a => a.title).join(' + ');
 
   const L = lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
+  // The game gives addons no files, processes or modules. fengari does (os.execute runs a real shell command), so
+  // take those away before anything is loaded: addons from other people run here.
+  if (lauxlib.luaL_dostring(L, to_luastring(
+    'os = { time = os.time, date = os.date, difftime = os.difftime, clock = os.clock } ' +
+    'io, package, require, dofile, loadfile = nil, nil, nil, nil, nil')) !== 0) {
+    throw new Error('could not close the host access: ' + lua.lua_tojsstring(L, -1));
+  }
   // C_EncodingUtil's compression (generic\encoding.lua): node's zlib, like the game's.
   // MOCK_ZLIB(true|false, data, method 0 deflate / 1 zlib / 2 gzip, level 0 default / 1 speed / 2 size)
   lua.lua_pushjsfunction(L, L => {
