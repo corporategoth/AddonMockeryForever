@@ -174,4 +174,26 @@ Add(E("Frame", { name = "LargeMoneyInputFrameTemplate", mixin = "LargeMoneyInput
   E("Scripts", nil, { E("OnLoad", { method = "OnLoad" }) }),
 }))
 
+-- Dropdown (Blizzard_SharedXML's UIDropDownMenuTemplate): the three art pieces, the label, icon and arrow button,
+-- all reached by name ($parentLeft...), which is how AceGUI's dropdown lays them out.
+do
+  local function Piece(key, w, point, rel, relPoint, x, y)
+    return E("Texture", { name = "$parent" .. key, parentKey = key, file = "Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame" },
+      { Size(w, 64), Anchors(At(point, x, y, rel, relPoint)) })
+  end
+  Add(E("Frame", { name = "UIDropDownMenuTemplate", virtual = "true" }, {
+    Size(40, 32),
+    Layers(
+      Layer("ARTWORK",
+        Piece("Left", 25, "TOPLEFT", nil, nil, 0, 17),
+        Piece("Middle", 115, "LEFT", "$parent.Left", "RIGHT"),
+        Piece("Right", 25, "LEFT", "$parent.Middle", "RIGHT")),
+      Layer("OVERLAY",
+        E("Texture", { name = "$parentIcon", parentKey = "Icon", hidden = "true" }, { Size(16, 16), Anchors(At("LEFT", 25, 2)) }),
+        E("FontString", { name = "$parentText", parentKey = "Text", inherits = "GameFontHighlightSmall", justifyH = "RIGHT" },
+          { Size(0, 10), Anchors(At("RIGHT", -43, 2, "$parent.Right")) }))),
+    Frames(E("Button", { name = "$parentButton", parentKey = "Button" }, { Size(24, 24), Anchors(At("TOPRIGHT", -16, -18, "$parent.Right")) })),
+  }))
+end
+
 MockXmlLoad({ c = ui }, "Blizzard templates (stand-ins)")
